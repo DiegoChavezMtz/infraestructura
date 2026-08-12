@@ -1,0 +1,10 @@
+:root {
+  --bg: #0B2942;
+  --bg-deep: #081E33;
+  --line: #B5E9F5;
+  --line-dim: rgba(125, 211, 232, 0.35);
+  --white: #F2F6F9;
+  --amber: #FFC38A;
+  --glow: #5EEAD4;
+  --panel-bg: rgba(9, 36, 58, 0.94);
+}

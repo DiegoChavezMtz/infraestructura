@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Startup HQ — Tour de Infraestructura</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #0B2942;
+    --bg-deep: #081E33;
+    --line: #7DD3E8;
+    --line-dim: rgba(125,211,232,0.35);
+    --white: #F2F6F9;
+    --amber: #FF9B4D;
+    --glow: #5EEAD4;
+    --panel-bg: rgba(9,36,58,0.94);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{width:100%; height:100%; overflow:hidden; background:var(--bg-deep); font-family:'Inter',sans-serif; color:var(--white);}
+  #app{position:relative; width:100vw; height:100vh;}
+  canvas{display:block; touch-action:none;}
+
+  /* ---------- HUD TOP ---------- */
+  .hud-top{
+    position:absolute; top:0; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:28px 32px; pointer-events:none;
+    background:linear-gradient(to bottom, rgba(8,30,51,0.75), transparent);
+  }
+  .hud-title{pointer-events:auto;}
+  .hud-title h1{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:22px;
+    letter-spacing:0.5px; color:var(--white);
+  }
+  .hud-title h1 span{color:var(--glow);}
+  .hud-title p{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.5px;
+    color:var(--line); margin-top:4px; text-transform:uppercase; opacity:0.85;
+  }
+  .hud-progress{
+    pointer-events:auto; text-align:right; font-family:'IBM Plex Mono', monospace;
+    font-size:11px; color:var(--line); letter-spacing:0.5px; text-transform:uppercase;
+  }
+  .hud-progress .count{font-family:'Space Grotesk'; font-size:20px; color:var(--glow); font-weight:700; display:block; letter-spacing:0;}
+
+  /* ---------- NAV IZQUIERDA ---------- */
+  .nav{
+    position:absolute; left:24px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; gap:2px; z-index:5;
+    background:rgba(8,30,51,0.55); border:1px solid var(--line-dim);
+    backdrop-filter:blur(6px); border-radius:2px; overflow:hidden;
+  }
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 18px 12px 14px; cursor:pointer; border-left:2px solid transparent;
+    transition:background 0.2s, border-color 0.2s; min-width:196px;
+    border-bottom:1px solid rgba(125,211,232,0.12);
+  }
+  .nav-item:last-child{border-bottom:none;}
+  .nav-item:hover{background:rgba(125,211,232,0.08);}
+  .nav-item.active{background:rgba(125,211,232,0.14); border-left-color:var(--glow);}
+  .nav-dot{width:6px; height:6px; border-radius:50%; background:rgba(125,211,232,0.25); flex-shrink:0;}
+  .nav-item.visited .nav-dot{background:var(--glow); box-shadow:0 0 6px var(--glow);}
+  .nav-label{font-family:'Space Grotesk', sans-serif; font-size:13px; font-weight:500; color:var(--white); line-height:1.2;}
+  .nav-sub{font-family:'IBM Plex Mono', monospace; font-size:9px; color:var(--line); opacity:0.7; letter-spacing:0.3px; margin-top:2px;}
+  .nav-divider{height:1px; background:var(--amber); opacity:0.3; margin:0;}
+
+  /* ---------- INFO PANEL ---------- */
+  .panel{
+    position:absolute; top:0; right:0; height:100%; width:400px;
+    background:var(--panel-bg); border-left:1px solid var(--line-dim);
+    backdrop-filter:blur(10px); transform:translateX(100%);
+    transition:transform 0.45s cubic-bezier(.16,.84,.44,1); z-index:10;
+    padding:34px 30px; overflow-y:auto;
+  }
+  .panel.open{transform:translateX(0);}
+  .panel-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:1px;
+    color:var(--line); text-transform:uppercase; margin-bottom:10px; opacity:0.85;
+  }
+  .panel h2{font-family:'Space Grotesk'; font-size:26px; font-weight:700; color:var(--white); margin-bottom:10px; line-height:1.15;}
+  .panel .analogia{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--glow);
+    border-left:2px solid var(--glow); padding-left:12px; margin-bottom:18px; line-height:1.6;
+  }
+  .panel .resumen{font-size:14.5px; line-height:1.65; color:rgba(242,246,249,0.9); margin-bottom:22px;}
+  .panel h3{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:1px;
+    color:var(--amber); text-transform:uppercase; margin-bottom:10px; margin-top:22px;
+  }
+  .panel ul{list-style:none;}
+  .panel li{
+    font-size:13.5px; line-height:1.55; color:rgba(242,246,249,0.88);
+    padding-left:16px; position:relative; margin-bottom:9px;
+  }
+  .panel li::before{content:'—'; position:absolute; left:0; color:var(--line);}
+  .chips{display:flex; flex-wrap:wrap; gap:7px;}
+  .chip{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; padding:5px 10px;
+    border:1px solid var(--line-dim); border-radius:2px; color:var(--line);
+  }
+  .panel .note{
+    margin-top:20px; padding:12px 14px; background:rgba(255,155,77,0.08);
+    border:1px solid rgba(255,155,77,0.3); font-size:12.5px; line-height:1.5;
+    color:var(--amber); border-radius:2px;
+  }
+  .panel .cuando{font-size:13px; color:var(--white); line-height:1.5;}
+  .panel-close{
+    position:absolute; top:26px; right:26px; width:28px; height:28px;
+    border:1px solid var(--line-dim); border-radius:50%; display:flex; align-items:center;
+    justify-content:center; cursor:pointer; color:var(--line); font-size:14px;
+    transition:background 0.2s;
+  }
+  .panel-close:hover{background:rgba(125,211,232,0.12);}
+
+  /* ---------- TITLE BLOCK (esquina inferior derecha, estilo plano arquitectónico) ---------- */
+  .title-block{
+    position:absolute; bottom:20px; right:24px; z-index:4;
+    font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--line);
+    border:1px solid var(--line-dim); padding:10px 16px; letter-spacing:0.4px;
+    background:rgba(8,30,51,0.55); backdrop-filter:blur(4px); line-height:1.7;
+    pointer-events:none;
+  }
+  .title-block b{color:var(--white);}
+
+  /* ---------- CONTROLES ---------- */
+  .reset-btn{
+    position:absolute; bottom:20px; left:24px; z-index:4;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.5px;
+    color:var(--line); background:rgba(8,30,51,0.55); border:1px solid var(--line-dim);
+    padding:10px 16px; cursor:pointer; text-transform:uppercase; backdrop-filter:blur(4px);
+    transition:background 0.2s;
+  }
+  .reset-btn:hover{background:rgba(125,211,232,0.1);}
+
+  .hint{
+    position:absolute; bottom:70px; left:50%; transform:translateX(-50%);
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--line);
+    letter-spacing:0.5px; opacity:0.75; z-index:3; text-align:center;
+    transition:opacity 0.6s; pointer-events:none;
+  }
+
+  /* ---------- CURTAIN ---------- */
+  .curtain{
+    position:absolute; inset:0; background:var(--bg-deep); z-index:50;
+    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px;
+    transition:opacity 0.8s ease;
+  }
+  .curtain p{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--line); letter-spacing:2px; text-transform:uppercase;}
+  .curtain .bar{width:220px; height:2px; background:rgba(125,211,232,0.2); overflow:hidden;}
+  .curtain .bar div{width:0%; height:100%; background:var(--glow); animation:load 1.1s ease forwards;}
+  @keyframes load{to{width:100%;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="curtain" id="curtain">
+    <p>Cargando planos</p>
+    <div class="bar"><div></div></div>
+  </div>
+
+  <div class="hud-top">
+    <div class="hud-title">
+      <h1>STARTUP <span>HQ</span></h1>
+      <p>Tour de infraestructura — recórrelo piso por piso</p>
+    </div>
+    <div class="hud-progress">
+      <span class="count" id="progressCount">0/6</span>
+      áreas exploradas
+    </div>
+  </div>
+
+  <div class="nav" id="nav"></div>
+
+  <div class="panel" id="panel">
+    <div class="panel-close" id="panelClose">✕</div>
+    <div id="panelContent"></div>
+  </div>
+
+  <div class="title-block">
+    PROYECTO: <b>STARTUP HQ</b><br>
+    PLANO: INFRAESTRUCTURA TÉCNICA<br>
+    ESCALA 1:100 · FECHA 11.08.2026<br>
+    DIBUJANTE: <b>DEKIDS</b>
+  </div>
+
+  <div class="reset-btn" id="resetBtn">↺ Vista general</div>
+  <div class="hint" id="hint">Arrastra para rotar · Scroll para zoom · Click en un piso</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ============================================================
+  // DATOS: cada piso del edificio
+  // ============================================================
+  const FLOORS = [
+    {
+      id:'ia', order:0, nombre:'IA / LLM', corte:'PISO 3 — PENTHOUSE',
+      width:3.0, depth:3.0, height:2.0,
+      color:0x1D5488, glow:0x5EEAD4,
+      analogia:'El cerebro que contratas: puede vivir en tu casa (local) o venir de una agencia externa (nube).',
+      resumen:'Conectar un LLM es, en el fondo, mandar un texto y recibir un texto de vuelta. Tú decides qué tanto peso le das a esa respuesta dentro de tu producto.',
+      necesitas:[
+        'Nube: OpenAI, Anthropic, Google — rápido de integrar, escala solo, cobra por uso',
+        'Local: Ollama, LM Studio — gratis y privado, pero necesitas hardware propio',
+        'Define para qué etapa lo usas: casi siempre nube conviene más para un MVP'
+      ],
+      cuando:'Solo si tu producto necesita "entender" o "generar" algo. No lo agregues porque está de moda.',
+      tools:['OpenAI','Anthropic','Ollama','LM Studio'],
+      note:'Cada llamada cuesta dinero real. Sin límites configurados, un bug en un loop puede vaciar tu presupuesto en minutos.'
+    },
+    {
+      id:'backend', order:1, nombre:'Backend + Base de Datos', corte:'PISO 2 — OFICINAS Y ARCHIVO',
+      width:4.0, depth:4.0, height:2.4,
+      color:0x184A78, glow:0x5EEAD4,
+      analogia:'Las tuberías detrás de la pared, y el clóset donde guardas todo lo que tu app necesita recordar.',
+      resumen:'¿Tu app necesita login, guardar información entre sesiones, o procesar pagos? Esa lógica no vive en el navegador del usuario — vive aquí.',
+      necesitas:[
+        'Backend: Railway, Render, Supabase Functions o Heroku',
+        'Base de datos: Supabase o Firebase son las más amigables para empezar sin saber SQL',
+        'Revisa los límites del free tier antes de confiar en él para producción'
+      ],
+      cuando:'Solo si tu app guarda datos, tiene cuentas de usuario o cobra algo.',
+      tools:['Supabase','Railway','Render','Firebase'],
+      note:'Supabase pausa proyectos inactivos tras un tiempo sin uso, y Railway cobra por consumo — no por "plan". Revisa esto antes de construir encima.'
+    },
+    {
+      id:'frontend', order:2, nombre:'Frontend / Hosting', corte:'PISO 1 — FACHADA',
+      width:4.6, depth:4.6, height:2.4,
+      color:0x134066, glow:0x5EEAD4,
+      analogia:'Lo que el usuario ve y toca. Tu escaparate hacia la calle.',
+      resumen:'Si generaste tu app con Bolt, v0, Lovable o Replit, aquí es donde "vive" para que alguien fuera de tu equipo la pueda ver.',
+      necesitas:[
+        'Elegir dónde hostear: Vercel, Netlify o GitHub Pages para sitios estáticos',
+        'Conectar tu repositorio de GitHub para que se despliegue solo con cada cambio',
+        'Distinguir si necesitas solo archivos estáticos o un servidor corriendo 24/7'
+      ],
+      cuando:'Apenas tengas algo visual que mostrar, aunque sea un prototipo incompleto.',
+      tools:['Vercel','Netlify','GitHub Pages'],
+      note:'Gratis en la enorme mayoría de los casos para proyectos en etapa temprana. El costo llega cuando hay tráfico real o funciones de servidor.'
+    },
+    {
+      id:'dominio', order:3, nombre:'Dominio y DNS', corte:'PLANTA BAJA — ACCESO',
+      width:4.2, depth:4.2, height:1.8,
+      color:0x0F3555, glow:0x5EEAD4,
+      analogia:'La dirección de tu startup. Sin esto, nadie te encuentra — sin importar qué tan buena sea la app.',
+      resumen:'El dominio es el nombre. El hosting es dónde vive tu contenido. El DNS es lo que conecta ambos: le dice a internet "aquí vive esta dirección".',
+      necesitas:[
+        'Comprar el dominio en Namecheap, GoDaddy o similar',
+        'Apuntar el dominio a tu hosting con registros A o CNAME',
+        'Activar el certificado SSL (el candadito) — casi siempre es automático y gratis'
+      ],
+      cuando:'En cuanto quieras que alguien fuera de tu equipo vea tu proyecto con una dirección real.',
+      tools:['Namecheap','GoDaddy','Cloudflare'],
+      note:'Presupuesta entre $150–350 MXN al año. Es de los pocos costos fijos que sí o sí vas a tener.'
+    },
+    {
+      id:'seguridad', order:4, nombre:'Seguridad', corte:'SÓTANO — CIMENTACIÓN',
+      width:4.6, depth:4.6, height:1.6,
+      color:0x0A2038, glow:0x5EEAD4,
+      analogia:'Los cimientos que no ves, pero que sostienen que todo el edificio de arriba no se caiga.',
+      resumen:'La seguridad no es un piso que visitas una vez. Es la condición que hace que los demás pisos no se derrumben cuando alguien empuja.',
+      necesitas:[
+        'Nunca subir llaves de API directo a tu código en GitHub — usa variables de entorno',
+        'Confirmar que tu hosting activa HTTPS (casi siempre es automático)',
+        'Tener un respaldo de tu base de datos, aunque sea manual al inicio'
+      ],
+      cuando:'Desde el día uno, aunque tu app tenga tres usuarios y sea "solo una prueba".',
+      tools:['Variables de entorno','.gitignore','HTTPS'],
+      note:'Caso real y común: subir una API key de OpenAI a un repositorio público. Alguien más la encuentra en minutos y gasta tu presupuesto entero.'
+    }
+  ];
+
+  const COST_METER = {
+    id:'costos', nombre:'Medidor de Costos', corte:'FACHADA — MEDIDOR EXTERIOR',
+    analogia:'El medidor de luz de tu edificio: revisa qué capa gratuita se rompe primero antes de que te tome por sorpresa.',
+    resumen:'La pregunta que más ansiedad genera en esta etapa es "¿me van a cobrar sin avisar?". La respuesta corta: casi nunca de sorpresa, si sabes dónde mirar.',
+    necesitas:[
+      'Hosting frontend (Vercel/Netlify): gratis hasta límites generosos de tráfico',
+      'Backend/DB (Supabase/Railway): gratis para empezar, cobra por uso al crecer o se pausa por inactividad',
+      'IA en la nube: no tiene "free tier" real — cobra por cada llamada desde el primer día',
+      'Dominio: único costo fijo garantizado, una vez al año'
+    ],
+    cuando:'Revísalo antes de lanzar, no después de la primera factura sorpresa.',
+    tools:['Vercel Pricing','Supabase Pricing','Railway Usage'],
+    note:'Configura alertas de gasto en cualquier servicio de IA que uses. Es la única capa de esta lista que puede cobrarte de más sin que tú "hagas" nada distinto — solo por tráfico orgánico creciendo.'
+  };
+
+  // ============================================================
+  // LAYOUT: calcular posiciones Y acumuladas
+  // ============================================================
+  const order = ['seguridad','dominio','frontend','backend','ia'];
+  const SLAB_H = 0.15;
+  let cursorY = -1 * FLOORS.find(f=>f.id==='seguridad').height;
+  const layout = {};
+  order.forEach((id, i)=>{
+    const f = FLOORS.find(fl=>fl.id===id);
+    const bottom = cursorY;
+    const top = bottom + f.height;
+    layout[id] = { bottom, top, center:(bottom+top)/2 };
+    cursorY = top + (i < order.length-1 ? SLAB_H : 0);
+  });
+  const buildingTopY = layout['ia'].top;
+  const buildingCenterY = (layout['seguridad'].bottom + buildingTopY)/2;
+
+  // ============================================================
+  // THREE.JS SETUP
+  // ============================================================
+  const container = document.getElementById('app');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0B2942);
+  scene.fog = new THREE.Fog(0x0B2942, 18, 42);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 100);
+  const renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  container.appendChild(renderer.domElement);
+
+  // Luces
+  scene.add(new THREE.AmbientLight(0x6E9EC2, 0.65));
+  const key = new THREE.DirectionalLight(0xF2F6F9, 0.9);
+  key.position.set(8, 14, 10);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x5EEAD4, 0.25);
+  fill.position.set(-10, 4, -8);
+  scene.add(fill);
+
+  // Ground grid (estilo blueprint)
+  const grid = new THREE.GridHelper(60, 40, 0x7DD3E8, 0x1A4A6B);
+  grid.position.y = layout['seguridad'].bottom - 0.02;
+  grid.material.opacity = 0.35;
+  grid.material.transparent = true;
+  scene.add(grid);
+
+  const groundGeo = new THREE.PlaneGeometry(60,60);
+  const groundMat = new THREE.MeshBasicMaterial({ color:0x0B2942, transparent:true, opacity:0.55 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = layout['seguridad'].bottom + 0.35;
+  scene.add(ground);
+
+  // ============================================================
+  // CONSTRUCCIÓN DEL EDIFICIO
+  // ============================================================
+  const floorMeshes = {}; // id -> {fill, edges, data, visited, hover, anim}
+  const interactiveMeshes = [];
+
+  function buildFloor(f){
+    const L = layout[f.id];
+    const geo = new THREE.BoxGeometry(f.width, f.height, f.depth);
+    geo.translate(0, f.height/2, 0);
+
+    const mat = new THREE.MeshStandardMaterial({
+      color:f.color, transparent:true, opacity:0.12,
+      emissive:f.glow, emissiveIntensity:0, roughness:0.6, metalness:0.1
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(0, L.bottom, 0);
+    mesh.scale.y = 0.001;
+    mesh.userData.floorId = f.id;
+    scene.add(mesh);
+    interactiveMeshes.push(mesh);
+
+    const edgesGeo = new THREE.EdgesGeometry(geo);
+    const edgesMat = new THREE.LineBasicMaterial({ color:0x7DD3E8, transparent:true, opacity:0.9 });
+    const edges = new THREE.LineSegments(edgesGeo, edgesMat);
+    edges.position.copy(mesh.position);
+    edges.scale.y = 0.001;
+    scene.add(edges);
+
+    floorMeshes[f.id] = { fill:mesh, edges, data:f, visited:false, hover:false, scaleAnim:0 };
+  }
+  FLOORS.forEach(buildFloor);
+
+  // Slabs entre pisos
+  order.forEach((id, i)=>{
+    if(i === order.length-1) return;
+    const f = FLOORS.find(fl=>fl.id===id);
+    const nextId = order[i+1];
+    const nextF = FLOORS.find(fl=>fl.id===nextId);
+    const w = Math.max(f.width, nextF.width) + 0.3;
+    const slabGeo = new THREE.BoxGeometry(w, SLAB_H, w);
+    const slabMat = new THREE.MeshStandardMaterial({ color:0x081E33, roughness:0.8 });
+    const slab = new THREE.Mesh(slabGeo, slabMat);
+    slab.position.set(0, layout[id].top + SLAB_H/2, 0);
+    scene.add(slab);
+  });
+
+  // Cost meter (panel exterior)
+  function makeCanvasTexture(draw, w=256, h=256){
+    const c = document.createElement('canvas'); c.width=w; c.height=h;
+    const ctx = c.getContext('2d');
+    draw(ctx, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  const meterTexture = makeCanvasTexture((ctx,w,h)=>{
+    ctx.fillStyle = '#0F3555'; ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle = '#7DD3E8'; ctx.lineWidth = 4;
+    ctx.strokeRect(6,6,w-12,h-12);
+    // dial
+    ctx.beginPath();
+    ctx.arc(w/2, h/2+20, 70, Math.PI, Math.PI*1.85);
+    ctx.strokeStyle = '#5EEAD4'; ctx.lineWidth = 10; ctx.lineCap='round';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w/2, h/2+20, 70, Math.PI*1.85, Math.PI*2);
+    ctx.strokeStyle = '#FF9B4D'; ctx.lineWidth = 10; ctx.lineCap='round';
+    ctx.stroke();
+    // needle
+    ctx.save();
+    ctx.translate(w/2, h/2+20);
+    ctx.rotate(Math.PI*1.55);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(58,0);
+    ctx.strokeStyle = '#F2F6F9'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#F2F6F9';
+    ctx.font = '600 22px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('$/mes', w/2, h-24);
+  });
+  const meterMat = new THREE.MeshBasicMaterial({ map:meterTexture });
+  const meterGeo = new THREE.PlaneGeometry(1.1, 1.5);
+  const meter = new THREE.Mesh(meterGeo, meterMat);
+  const frontFloorHalf = FLOORS.find(f=>f.id==='frontend').width/2;
+  meter.position.set(frontFloorHalf + 0.02, layout['frontend'].center, 0.6);
+  meter.rotation.y = Math.PI/2;
+  meter.userData.floorId = 'costos';
+  scene.add(meter);
+  interactiveMeshes.push(meter);
+  const meterFrameGeo = new THREE.EdgesGeometry(meterGeo);
+  const meterFrame = new THREE.LineSegments(meterFrameGeo, new THREE.LineBasicMaterial({color:0x7DD3E8}));
+  meterFrame.position.copy(meter.position);
+  meterFrame.rotation.copy(meter.rotation);
+  scene.add(meterFrame);
+
+  // Rooftop sign
+  const signTexture = makeCanvasTexture((ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    ctx.font = '700 40px "Space Grotesk", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#5EEAD4'; ctx.shadowBlur = 20;
+    ctx.fillStyle = '#F2F6F9';
+    ctx.fillText('STARTUP', w/2, h/2 - 26);
+    ctx.fillStyle = '#5EEAD4';
+    ctx.fillText('HQ', w/2, h/2 + 26);
+  }, 512, 256);
+  const signMat = new THREE.SpriteMaterial({ map:signTexture, transparent:true });
+  const sign = new THREE.Sprite(signMat);
+  sign.scale.set(3.4, 1.7, 1);
+  sign.position.set(0, buildingTopY + 1.3, 0);
+  scene.add(sign);
+
+  // Antena
+  const antennaGeo = new THREE.CylinderGeometry(0.02, 0.02, 1.1, 6);
+  const antennaMat = new THREE.MeshStandardMaterial({ color:0x7DD3E8, emissive:0x5EEAD4, emissiveIntensity:0.4 });
+  const antenna = new THREE.Mesh(antennaGeo, antennaMat);
+  antenna.position.set(1.1, buildingTopY + 0.55, -1.1);
+  scene.add(antenna);
+
+  // Edificios de contexto (skyline difuso)
+  const ctxPositions = [
+    [-8,1.4,-6],[-7,2.2,4],[8,1.8,-5],[9.5,3.0,3],[-10,1.1,-1],[7,1.4,7]
+  ];
+  ctxPositions.forEach(([x,h,z])=>{
+    const geo = new THREE.BoxGeometry(2.2, h*2.2, 2.2);
+    const mat = new THREE.MeshStandardMaterial({ color:0x123048, transparent:true, opacity:0.5, roughness:1 });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, layout['seguridad'].bottom + h*1.1, z);
+    scene.add(m);
+  });
+
+  // ============================================================
+  // CÁMARA — controles orbitales custom
+  // ============================================================
+  const cam = { radius:22, theta:0.55, phi:1.1, targetY:buildingCenterY };
+  const camTarget = { radius:15, theta:0.55, phi:1.1, targetY:buildingCenterY };
+  const DEFAULT_CAM = { radius:15, theta:0.55, phi:1.1, targetY:buildingCenterY };
+
+  function updateCameraTransform(){
+    cam.radius += (camTarget.radius - cam.radius) * 0.06;
+    cam.theta  += (camTarget.theta  - cam.theta ) * 0.06;
+    cam.phi    += (camTarget.phi    - cam.phi   ) * 0.06;
+    cam.targetY+= (camTarget.targetY- cam.targetY) * 0.06;
+
+    const x = cam.radius * Math.sin(cam.phi) * Math.sin(cam.theta);
+    const z = cam.radius * Math.sin(cam.phi) * Math.cos(cam.theta);
+    const y = cam.radius * Math.cos(cam.phi) + cam.targetY;
+    camera.position.set(x, y, z);
+    camera.lookAt(0, cam.targetY, 0);
+  }
+
+  let dragging = false, lastX=0, lastY=0, moved=0;
+  renderer.domElement.addEventListener('pointerdown', (e)=>{
+    dragging = true; lastX = e.clientX; lastY = e.clientY; moved = 0;
+  });
+  window.addEventListener('pointerup', (e)=>{
+    if(dragging && moved < 5){ handleClick(e); }
+    dragging = false;
+  });
+  window.addEventListener('pointermove', (e)=>{
+    if(dragging){
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      camTarget.theta -= dx * 0.005;
+      camTarget.phi   -= dy * 0.005;
+      camTarget.phi = Math.max(0.35, Math.min(1.45, camTarget.phi));
+      cam.theta = camTarget.theta; cam.phi = camTarget.phi;
+      lastX = e.clientX; lastY = e.clientY;
+    } else {
+      handleHover(e);
+    }
+  });
+  renderer.domElement.addEventListener('wheel', (e)=>{
+    e.preventDefault();
+    camTarget.radius += e.deltaY * 0.012;
+    camTarget.radius = Math.max(8, Math.min(30, camTarget.radius));
+    cam.radius = camTarget.radius;
+  }, { passive:false });
+
+  // ============================================================
+  // RAYCASTING
+  // ============================================================
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let hoveredId = null;
+
+  function getPointerCoords(e){
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  }
+
+  function handleHover(e){
+    getPointerCoords(e);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveMeshes);
+    const id = hits.length ? hits[0].object.userData.floorId : null;
+    if(id !== hoveredId){
+      hoveredId = id;
+      renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
+    }
+  }
+
+  function handleClick(e){
+    getPointerCoords(e);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveMeshes);
+    if(hits.length){
+      selectFloor(hits[0].object.userData.floorId);
+    } else if(panelOpen){
+      closePanel();
+    }
+  }
+
+  // ============================================================
+  // ANIMACIÓN DE PISOS (aparición + solidificado)
+  // ============================================================
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = performance.now();
+
+    // Aparición inicial escalonada
+    FLOORS.forEach((f, i)=>{
+      const fm = floorMeshes[f.id];
+      const delay = i * 180;
+      const elapsed = t - startTime - delay;
+      let s = fm.scaleAnim;
+      if(elapsed > 0){
+        const progress = Math.min(1, elapsed / 700);
+        s = 1 - Math.pow(1-progress, 3); // ease out cubic
+      }
+      fm.scaleAnim = s;
+      fm.fill.scale.y = Math.max(0.001, s);
+      fm.edges.scale.y = Math.max(0.001, s);
+    });
+
+    // Opacidad / emisivo según visitado + hover
+    Object.values(floorMeshes).forEach(fm=>{
+      const targetOpacity = fm.visited ? 0.86 : 0.12;
+      const targetEmissive = (fm.visited ? 0.55 : 0) + (fm.data.id === hoveredId ? 0.15 : 0);
+      fm.fill.material.opacity += (targetOpacity - fm.fill.material.opacity) * 0.08;
+      fm.fill.material.emissiveIntensity += (targetEmissive - fm.fill.material.emissiveIntensity) * 0.1;
+      const edgeTargetColor = fm.visited ? 0xF2F6F9 : 0x7DD3E8;
+      fm.edges.material.color.lerp(new THREE.Color(edgeTargetColor), 0.08);
+      if(fm.data.id === hoveredId){
+        fm.edges.material.color.lerp(new THREE.Color(0xF2F6F9), 0.2);
+      }
+    });
+
+    // Sign bobbing
+    sign.position.y = buildingTopY + 1.3 + Math.sin(t*0.0012)*0.06;
+
+    updateCameraTransform();
+    renderer.render(scene, camera);
+  }
+
+  // ============================================================
+  // UI: NAV, PANEL
+  // ============================================================
+  const ALL_ITEMS = [...FLOORS, {isDivider:true}, COST_METER];
+  const navEl = document.getElementById('nav');
+  ALL_ITEMS.forEach(item=>{
+    if(item.isDivider){
+      const div = document.createElement('div');
+      div.className = 'nav-divider';
+      navEl.appendChild(div);
+      return;
+    }
+    const el = document.createElement('div');
+    el.className = 'nav-item';
+    el.dataset.id = item.id;
+    el.innerHTML = `<div class="nav-dot"></div><div><div class="nav-label">${item.nombre}</div><div class="nav-sub">${item.corte}</div></div>`;
+    el.addEventListener('click', ()=> selectFloor(item.id));
+    navEl.appendChild(el);
+  });
+
+  const panel = document.getElementById('panel');
+  const panelContent = document.getElementById('panelContent');
+  let panelOpen = false;
+  let visitedCount = 0;
+  const visitedSet = new Set();
+
+  function renderPanel(data){
+    const toolsHtml = (data.tools||[]).map(t=>`<span class="chip">${t}</span>`).join('');
+    const necesitasHtml = (data.necesitas||[]).map(n=>`<li>${n}</li>`).join('');
+    panelContent.innerHTML = `
+      <div class="panel-tag">${data.corte}</div>
+      <h2>${data.nombre}</h2>
+      <div class="analogia">${data.analogia}</div>
+      <div class="resumen">${data.resumen}</div>
+      <h3>Qué necesitas</h3>
+      <ul>${necesitasHtml}</ul>
+      <h3>Cuándo lo necesitas</h3>
+      <div class="cuando">${data.cuando}</div>
+      <h3>Herramientas comunes</h3>
+      <div class="chips">${toolsHtml}</div>
+      ${data.note ? `<div class="note">${data.note}</div>` : ''}
+    `;
+  }
+
+  function selectFloor(id){
+    const floorData = id === 'costos' ? COST_METER : FLOORS.find(f=>f.id===id);
+    renderPanel(floorData);
+    panel.classList.add('open');
+    panelOpen = true;
+
+    document.querySelectorAll('.nav-item').forEach(el=>{
+      el.classList.toggle('active', el.dataset.id === id);
+    });
+
+    if(!visitedSet.has(id)){
+      visitedSet.add(id);
+      visitedCount = visitedSet.size;
+      document.getElementById('progressCount').textContent = visitedCount + '/6';
+      const navEl2 = document.querySelector(`.nav-item[data-id="${id}"]`);
+      if(navEl2) navEl2.classList.add('visited');
+    }
+
+    if(floorMeshes[id]){
+      floorMeshes[id].visited = true;
+      camTarget.targetY = layout[id].center;
+      camTarget.radius = 12;
+    } else if(id === 'costos'){
+      camTarget.targetY = layout['frontend'].center;
+      camTarget.radius = 10;
+    }
+
+    document.getElementById('hint').style.opacity = '0';
+  }
+
+  function closePanel(){
+    panel.classList.remove('open');
+    panelOpen = false;
+    document.querySelectorAll('.nav-item').forEach(el=> el.classList.remove('active'));
+  }
+
+  document.getElementById('panelClose').addEventListener('click', closePanel);
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    camTarget.radius = DEFAULT_CAM.radius;
+    camTarget.theta = DEFAULT_CAM.theta;
+    camTarget.phi = DEFAULT_CAM.phi;
+    camTarget.targetY = DEFAULT_CAM.targetY;
+    closePanel();
+  });
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ============================================================
+  // ARRANQUE
+  // ============================================================
+  cam.radius = 30; cam.phi = 0.75; cam.theta = 0.55; cam.targetY = buildingCenterY;
+  const startTime = performance.now();
+  animate();
+
+  setTimeout(()=>{
+    document.getElementById('curtain').style.opacity = '0';
+    setTimeout(()=> document.getElementById('curtain').style.display='none', 800);
+  }, 500);
+
+  setTimeout(()=>{ document.getElementById('hint').style.opacity = '0'; }, 8000);
+
+})();
+</script>
+</body>
+</html>
